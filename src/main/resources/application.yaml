@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: twinx_device
+
+  data:
+    redis:
+      host: 192.168.5.216
+      port: 6379
+      password: 1q2w3e
+      database: 0
+
+  kafka:
+    bootstrap-servers: 192.168.5.216:9092 # ?? Kafka ??? ??
+    consumer:
+      group-id: webflux-consumer-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all # ?? ???? ???? ???? ??
+#    bootstrap-servers: 192.168.5.216:9092
+#    group-id: "sensor-group"
+#    key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+#    value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+#    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+#    value-serializer: org.apache.kafka.common.serialization.StringSerializer
+#    auto-offset-reset: latest
+#    enable-auto-commit: false
