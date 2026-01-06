@@ -12,50 +12,50 @@ object DATA_MAP {
         DataMapItem("leakageCurrent", "leakage current", "UINT16", 1, 1, "mA"),
         DataMapItem("current", "current (total)", "UINT32", 100, 2, "A"),
         DataMapItem("w", "W (total)", "INT32", 1, 2, "W"),
-        DataMapItem("var", "VAR (total)", "INT32", 1, 2, "VAR"),
-        DataMapItem("va", "VA (total)", "UINT32", 1, 2, "VA"),
-        DataMapItem("pf_average", "PF average", "INT16", 100, 1, "%"),
-        DataMapItem("reserved 131", "reserved 131", "UINT16", 1, 1, ""),
-        DataMapItem("current_unbalance", "current unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("thd_average", "I THD average", "UINT16", 100, 1, "%"),
-        DataMapItem("IGR", "IGR", "UINT16", 10, 1, "A"),
-        DataMapItem("IGC", "IGC", "UINT16", 10, 1, "A"),
-
-        DataMapItem("v_r", "V1", "UINT32", 100, 2, "V"),
-        DataMapItem("i_r", "I1", "UINT32", 100, 2, "A"),
-        DataMapItem("w_r", "W (Phase 1)", "INT32", 1, 2, "W"),
-        DataMapItem("var_r", "VAR", "INT32", 1, 2, "VAR"),
-        DataMapItem("va_r", "VA", "UINT32", 1, 2, "VA"),
-        DataMapItem("volt_unbalance_r", "volt unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("current_unbalance_r", "current unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("phase_r", "phase (Phase 1)", "UINT16", 100, 1, "°"),
-        DataMapItem("power_factor_r", "power Factor (Phase 1)", "INT16", 100, 1, "%"),
-        DataMapItem("power_thd_r", "I1 THD", "UINT16", 100, 1, "%"),
-        DataMapItem("reserved_r", "reserved (1-1)", "UINT16", 1, 1, ""),
-
-        DataMapItem("v_s", "V2", "UINT32", 100, 2, "V"),
-        DataMapItem("i_s", "I2", "UINT32", 100, 2, "A"),
-        DataMapItem("w_s", "W (Phase 2)", "INT32", 1, 2, "W"),
-        DataMapItem("var_s", "VAR", "INT32", 1, 2, "VAR"),
-        DataMapItem("va_s", "VA", "UINT32", 1, 2, "VA"),
-        DataMapItem("volt_unbalance_s", "volt unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("current_unbalance_s", "current unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("phase_s", "phase (Phase 2)", "UINT16", 100, 1, "°"),
-        DataMapItem("power_factor_s", "power Factor (Phase 2)", "INT16", 100, 1, "%"),
-        DataMapItem("power_thd_s", "I2 THD", "UINT16", 100, 1, "%"),
-        DataMapItem("reserved_s", "reserved (1-2)", "UINT16", 1, 1, ""),
-
-        DataMapItem("v_t", "V3", "UINT32", 100, 2, "V"),
-        DataMapItem("i_t", "I3", "UINT32", 100, 2, "A"),
-        DataMapItem("w_t", "W (Phase 3)", "INT32", 1, 2, "W"),
-        DataMapItem("var_t", "VAR", "INT32", 1, 2, "VAR"),
-        DataMapItem("va_t", "VA", "UINT32", 1, 2, "VA"),
-        DataMapItem("volt_unbalance_t", "volt unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("current_unbalance_t", "current unbalance", "UINT16", 100, 1, "%"),
-        DataMapItem("phase_t", "phase (Phase 3)", "UINT16", 100, 1, "°"),
-        DataMapItem("power_factor_t", "power Factor (Phase 3)", "INT16", 100, 1, "%"),
-        DataMapItem("power_thd_t", "I3 THD", "UINT16", 100, 1, "%"),
-        DataMapItem("reserved_t", "reserved (1-3)", "INT16", 1, 1, "")
+//        DataMapItem("var", "VAR (total)", "INT32", 1, 2, "VAR"),
+//        DataMapItem("va", "VA (total)", "UINT32", 1, 2, "VA"),
+//        DataMapItem("pf_average", "PF average", "INT16", 100, 1, "%"),
+//        DataMapItem("reserved 131", "reserved 131", "UINT16", 1, 1, ""),
+//        DataMapItem("current_unbalance", "current unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("thd_average", "I THD average", "UINT16", 100, 1, "%"),
+//        DataMapItem("IGR", "IGR", "UINT16", 10, 1, "A"),
+//        DataMapItem("IGC", "IGC", "UINT16", 10, 1, "A"),
+//
+//        DataMapItem("v_r", "V1", "UINT32", 100, 2, "V"),
+//        DataMapItem("i_r", "I1", "UINT32", 100, 2, "A"),
+//        DataMapItem("w_r", "W (Phase 1)", "INT32", 1, 2, "W"),
+//        DataMapItem("var_r", "VAR", "INT32", 1, 2, "VAR"),
+//        DataMapItem("va_r", "VA", "UINT32", 1, 2, "VA"),
+//        DataMapItem("volt_unbalance_r", "volt unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("current_unbalance_r", "current unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("phase_r", "phase (Phase 1)", "UINT16", 100, 1, "°"),
+//        DataMapItem("power_factor_r", "power Factor (Phase 1)", "INT16", 100, 1, "%"),
+//        DataMapItem("power_thd_r", "I1 THD", "UINT16", 100, 1, "%"),
+//        DataMapItem("reserved_r", "reserved (1-1)", "UINT16", 1, 1, ""),
+//
+//        DataMapItem("v_s", "V2", "UINT32", 100, 2, "V"),
+//        DataMapItem("i_s", "I2", "UINT32", 100, 2, "A"),
+//        DataMapItem("w_s", "W (Phase 2)", "INT32", 1, 2, "W"),
+//        DataMapItem("var_s", "VAR", "INT32", 1, 2, "VAR"),
+//        DataMapItem("va_s", "VA", "UINT32", 1, 2, "VA"),
+//        DataMapItem("volt_unbalance_s", "volt unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("current_unbalance_s", "current unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("phase_s", "phase (Phase 2)", "UINT16", 100, 1, "°"),
+//        DataMapItem("power_factor_s", "power Factor (Phase 2)", "INT16", 100, 1, "%"),
+//        DataMapItem("power_thd_s", "I2 THD", "UINT16", 100, 1, "%"),
+//        DataMapItem("reserved_s", "reserved (1-2)", "UINT16", 1, 1, ""),
+//
+//        DataMapItem("v_t", "V3", "UINT32", 100, 2, "V"),
+//        DataMapItem("i_t", "I3", "UINT32", 100, 2, "A"),
+//        DataMapItem("w_t", "W (Phase 3)", "INT32", 1, 2, "W"),
+//        DataMapItem("var_t", "VAR", "INT32", 1, 2, "VAR"),
+//        DataMapItem("va_t", "VA", "UINT32", 1, 2, "VA"),
+//        DataMapItem("volt_unbalance_t", "volt unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("current_unbalance_t", "current unbalance", "UINT16", 100, 1, "%"),
+//        DataMapItem("phase_t", "phase (Phase 3)", "UINT16", 100, 1, "°"),
+//        DataMapItem("power_factor_t", "power Factor (Phase 3)", "INT16", 100, 1, "%"),
+//        DataMapItem("power_thd_t", "I3 THD", "UINT16", 100, 1, "%"),
+//        DataMapItem("reserved_t", "reserved (1-3)", "INT16", 1, 1, "")
     )
 
     // --------------------------------------------------
@@ -96,18 +96,19 @@ object DATA_MAP {
         DataMapItem("kWhThisMonth", "KWh this month", "UINT32", 10, 2, "KWh"),
         DataMapItem("kWhLastMonth", "KWh last month", "UINT32", 10, 2, "KWh"),
 
-        DataMapItem("kVArhSum", "KVARh sum", "UINT32", 10, 2, "KVARh"),
-        DataMapItem("kVArhThisMonth", "KVARh this month", "UINT32", 10, 2, "KVARh"),
-        DataMapItem("kVArhLastMonth", "KVARh last month", "UINT32", 10, 2, "KVARh"),
-
-        DataMapItem("kVAhSum", "KVAh sum", "UINT32", 10, 2, "KVAh"),
-        DataMapItem("kVAhThisMonth", "KVAh this month", "UINT32", 10, 2, "KVAh"),
-        DataMapItem("kVAhLastMonth", "KVAh last month", "UINT32", 10, 2, "KVAh")
+//        DataMapItem("kVArhSum", "KVARh sum", "UINT32", 10, 2, "KVARh"),
+//        DataMapItem("kVArhThisMonth", "KVARh this month", "UINT32", 10, 2, "KVARh"),
+//        DataMapItem("kVArhLastMonth", "KVARh last month", "UINT32", 10, 2, "KVARh"),
+//
+//        DataMapItem("kVAhSum", "KVAh sum", "UINT32", 10, 2, "KVAh"),
+//        DataMapItem("kVAhThisMonth", "KVAh this month", "UINT32", 10, 2, "KVAh"),
+//        DataMapItem("kVAhLastMonth", "KVAh last month", "UINT32", 10, 2, "KVAh")
     )
 
     // --------------------------------------------------
     // gems3500., export energy (9000)
     // --------------------------------------------------
+    // #1, #2, #3, #4, #5, #6, #7, #8, #9, #10, #11, #12,
     val DATA_MAP_9000_ADDRESS_LIST: List<Int> = listOf(9000, 9004, 9008, 9012, 9016, 9020, 9024, 9028, 9032, 9036, 9040, 9044)
 
     val DATA_MAP_9000: List<DataMapItem> = listOf(

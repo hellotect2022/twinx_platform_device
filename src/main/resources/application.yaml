@@ -4,13 +4,15 @@ spring:
 
   data:
     redis:
-      host: 192.168.5.216
+#      host: 192.168.5.216
+      host: 192.168.250.249
       port: 6379
       password: 1q2w3e
       database: 0
 
   kafka:
-    bootstrap-servers: 192.168.5.216:9092 # ?? Kafka ??? ??
+#    bootstrap-servers: 192.168.5.216:9092 # ?? Kafka ??? ??
+    bootstrap-servers: 192.168.250.249:9092 # ?? Kafka ??? ??
     consumer:
       group-id: webflux-consumer-group
       auto-offset-reset: earliest

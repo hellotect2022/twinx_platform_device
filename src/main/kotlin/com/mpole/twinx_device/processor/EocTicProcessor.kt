@@ -17,7 +17,7 @@ import reactor.kotlin.core.publisher.toMono
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
 
 // TIC : Thermal Image Camera (열화상 카메라)
@@ -31,7 +31,7 @@ class EocTicProcessor(
     // 코루틴 스코프 생성
     private val processorScope = CoroutineScope(Dispatchers.IO+ SupervisorJob())
     private var pollingJob: Job? = null
-    private var lastRunTime: LocalDateTime? = null
+    private var lastRunTime: OffsetDateTime? = null
     private var buffer = mutableListOf<Byte>()
 
     // [START_ADDRESS; 4byte] [Header; 36 byte] [PDU; 256*192*2]
@@ -131,7 +131,7 @@ class EocTicProcessor(
                     val root: ObjectNode = JsonHelper.getIstance().createObjectNode()
                     root.put("id", UUID.randomUUID().toString())
                     root.put("device_id", deviceId)
-                    root.put("type", "thd")
+                    root.put("type", "eoc")
 
                     val value: ObjectNode = JsonHelper.getIstance().createObjectNode()
                     value.put("max_temp", max_temp)
@@ -147,7 +147,8 @@ class EocTicProcessor(
                     root.set<JsonNode?>("value", value)
                     root.put("ins_time", currentTime.toString())
 
-                    log.info("데이터: {}", JsonHelper.toJson(root).substring(0,20))
+                    log.debug("데이터: {}", JsonHelper.toJson(root).substring(0,20))
+                    kafkaProducerService.publishMessage("sensor","eoc", JsonHelper.toJson(root))
                 }
         }
         return pollingJob
@@ -170,10 +171,10 @@ class EocTicProcessor(
         return this.client
     }
 
-    fun checkTimeInterval() : LocalDateTime {
-        val currentTime = LocalDateTime.now()
+    fun checkTimeInterval() : OffsetDateTime {
+        val currentTime = OffsetDateTime.now()
         lastRunTime?.let { previousTime ->
-            log.info("${this::class.simpleName} 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
+            log.debug("${this::class.simpleName} 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
         }
         // 2. 🌟 lastRunTime을 현재 시간으로 업데이트합니다.
         lastRunTime = currentTime

@@ -44,6 +44,10 @@ class ReactiveModbusClient(private val config: ModbusConfig) : ReactiveClient{
         ModbusProtocol.RTU_OVER_TCP -> ModbusRtuCodec()
     }
 
+    fun getNettyChannel() : Channel? {
+        return nettyChannel;
+    }
+
     fun readInputRegisters(address: Int, quantity: Int, slaveId: Int = config.defaultSlaveId): Mono<ModbusResponse> {
         val request = ModbusRequest(slaveId = slaveId, function = ModbusFunction.READ_INPUT_REGISTERS, address = address, quantity = quantity)
         return sendRequest(request)
@@ -141,9 +145,6 @@ class ReactiveModbusClient(private val config: ModbusConfig) : ReactiveClient{
             try {
                 val frame = codec.encode(request, txId)
 
-//                if (frame.get(7).toInt() == 5) {
-//                    println("dndh")
-//                }
                 // 1. channel 에서 할당자를 가져온다.
                 val allocator = currentChannel.alloc()
                 // 2. 풀링된 버퍼를 할당하고 Modbus 프레임을 복사한다.
@@ -161,14 +162,21 @@ class ReactiveModbusClient(private val config: ModbusConfig) : ReactiveClient{
                 // 그리고 해당 값을 Mono의 sink 값으로 전달한다.
                 responseSink.asMono()
                     .timeout(Duration.ofMillis(config.timeout))
+                    .onErrorResume { error->
+                        println("Modbus 통신 에러 발생: ${error}")
+                        Mono.just(ModbusResponse(slaveId = request.slaveId, isError = true))
+                    }
+                    .doFinally {
+                        pendingRequests.remove(txId)
+                    }
                     .subscribe(
                         { response -> sink.success(response) },
-                        { error ->
-                            pendingRequests.remove(txId)
-                            println("Modbus 통신 에러 발생: ${error.message}")
-                            sink.success(ModbusResponse(isError = true))
-                            //sink.error(error)
-                        }
+//                        { error ->
+//                            pendingRequests.remove(txId)
+//                            println("Modbus 통신 에러 발생: ${error.message}")
+//                            sink.success(ModbusResponse(isError = true))
+//                            //sink.error(error)
+//                        }
                     )
 
             } catch (e: Exception) {

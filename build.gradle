@@ -29,7 +29,6 @@ dependencies {
 	implementation 'io.projectreactor.kafka:reactor-kafka'
 	implementation 'org.springframework.kafka:spring-kafka'
 
-	implementation 'com.github.kochedykov:jlibmodbus:1.2.9.0'
 	implementation project(':twinx-platform-library')
 }
 

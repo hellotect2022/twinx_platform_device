@@ -13,7 +13,7 @@ import reactor.core.publisher.Mono
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 class AdamProcessor(
@@ -27,7 +27,7 @@ class AdamProcessor(
     // 코루틴 스코프 생성
     private val processorScope = CoroutineScope(Dispatchers.IO+ SupervisorJob())
     private var pollingJob: Job? = null
-    private var lastRunTime: LocalDateTime? = null
+    private var lastRunTime: OffsetDateTime? = null
 
     override fun startProcessing(): Job? {
         pollingJob = processorScope.launch {
@@ -75,8 +75,8 @@ class AdamProcessor(
     }
 
 
-    fun checkTimeInterval() : LocalDateTime {
-        val currentTime = LocalDateTime.now()
+    fun checkTimeInterval() : OffsetDateTime {
+        val currentTime = OffsetDateTime.now()
         lastRunTime?.let { previousTime ->
             //log.info("${this::class.simpleName} 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
         }

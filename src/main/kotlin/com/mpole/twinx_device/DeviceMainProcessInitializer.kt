@@ -75,7 +75,7 @@ class DeviceMainProcessInitializer(
 //                            kafkaProducerService = kafkaProducerService,
 //                            deviceList = connectedDevicesList)
 //                    }
-//
+
 //                    DEVICE_TYPE.GEMS -> {
 //                        val config = ModbusConfig(
 //                            host = ipAddress as String,
@@ -92,24 +92,24 @@ class DeviceMainProcessInitializer(
 //                            kafkaProducerService = kafkaProducerService,
 //                            deviceList = connectedDevicesList)
 //                    }
-//
-//                    DEVICE_TYPE.THD -> {
-//                        val config = ModbusConfig(
-//                            host = ipAddress as String,
-//                            port = port as Int,
-//                            protocol = ModbusProtocol.RTU_OVER_TCP, // 또는 TCP
-//                            timeout = 10000L,
-//                            defaultSlaveId = 1
-//                        )
-//
-//                        val client = ReactiveModbusClient(config)
-//
-//                        AutonicsThdProcessor(
-//                            client = client,
-//                            kafkaProducerService = kafkaProducerService,
-//                            deviceList = connectedDevicesList)
-//                    }
 
+                    DEVICE_TYPE.THD -> {
+                        val config = ModbusConfig(
+                            host = ipAddress as String,
+                            port = port as Int,
+                            protocol = ModbusProtocol.RTU_OVER_TCP, // 또는 TCP
+                            timeout = 10000L,
+                            defaultSlaveId = 1
+                        )
+
+                        val client = ReactiveModbusClient(config)
+
+                        AutonicsThdProcessor(
+                            client = client,
+                            kafkaProducerService = kafkaProducerService,
+                            deviceList = connectedDevicesList)
+                    }
+//
 //                    DEVICE_TYPE.EOC -> {
 //                        val config = TcpConfig(
 //                            host = ipAddress as String,
@@ -123,6 +123,23 @@ class DeviceMainProcessInitializer(
 //                            client = client,
 //                            kafkaProducerService = kafkaProducerService,
 //                            deviceList = connectedDevicesList)
+//                    }
+//
+//                    DEVICE_TYPE.ADAM -> {
+//                        val config = ModbusConfig(
+//                            host = "192.168.10.201",
+//                            port = 502,
+//                            timeout = 10000L,
+//                            protocol = ModbusProtocol.TCP, // 또는 TCP
+//                            defaultSlaveId = 1
+//                        )
+//
+//                        val client = ReactiveModbusClient(config)
+//
+//                        AdamProcessor(
+//                            client = client,
+//                            kafkaProducerService = kafkaProducerService,
+//                            deviceList = emptyList())
 //                    }
 
 
@@ -140,25 +157,27 @@ class DeviceMainProcessInitializer(
                 }
             }
 
-            val config = ModbusConfig(
-                host = "192.168.10.201",
-                port = 502,
-                timeout = 10000L,
-                protocol = ModbusProtocol.TCP, // 또는 TCP
-                defaultSlaveId = 1
-            )
 
-            val client = ReactiveModbusClient(config)
 
-            val testProcessor : Processor = AdamProcessor(
-                client = client,
-                kafkaProducerService = kafkaProducerService,
-                deviceList = emptyList())
-
-            val job = connectAndStartProcessing(testProcessor)
-            if (job != null ) {
-                activeJobs.add(job)
-            }
+//            val config = ModbusConfig(
+//                host = "192.168.10.201",
+//                port = 502,
+//                timeout = 10000L,
+//                protocol = ModbusProtocol.TCP, // 또는 TCP
+//                defaultSlaveId = 1
+//            )
+//
+//            val client = ReactiveModbusClient(config)
+//
+//            val testProcessor : Processor = AdamProcessor(
+//                client = client,
+//                kafkaProducerService = kafkaProducerService,
+//                deviceList = emptyList())
+//
+//            val job = connectAndStartProcessing(testProcessor)
+//            if (job != null ) {
+//                activeJobs.add(job)
+//            }
 
             activeJobs.forEach { it.join() }
         } catch (e: Exception) {
@@ -175,8 +194,11 @@ class DeviceMainProcessInitializer(
             // ReactiveModbusClient에 connect() 함수가 있다고 가정
             log.info("Client 연결 시도: ${processor::class.simpleName}")
             processor.getClient()?.connect()?.awaitSingleOrNull()
+            true
         }.onFailure { e ->
-            log.warn("Client 연결 실패: {}. 다음 장비로 진행합니다.", e.message)
+            log.warn("{} Client 연결 실패: {}. 다음 장비로 진행합니다.",processor::class.simpleName ,e.message)
+        }.onSuccess { a->
+            log.info("{} Client 연결 성공. 다음 장비로 진행합니다.",processor::class.simpleName)
         }.isSuccess // 성공 여부를 반환
 
         // 2. 연결이 성공했을 경우에만 폴링 시작

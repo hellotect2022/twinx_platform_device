@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.*
 
 class SeismoWtvb02Processor(
@@ -26,7 +26,7 @@ class SeismoWtvb02Processor(
     // 코루틴 스코프 생성
     private val processorScope = CoroutineScope(Dispatchers.IO+ SupervisorJob())
     private var pollingJob: Job? = null
-    private var lastRunTime: LocalDateTime? = null
+    private var lastRunTime: OffsetDateTime? = null
 
     enum class REG_ADDR_TB(val code:Int) {
         REG_AX(0x34),REG_AY(0x35),REG_AZ(0x36),
@@ -97,8 +97,9 @@ class SeismoWtvb02Processor(
 
                         root.set<JsonNode?>("value", value)
                         root.put("ins_time", time.toString())
-
-                        log.info("데이터: {}", JsonHelper.toJson(root).substring(0,20))
+                        val result = JsonHelper.toJson(root)
+                        log.debug("데이터: {}", result.substring(0,20))
+                        kafkaProducerService.publishMessage("sensor","seismo",result)
 
 
                     }
@@ -111,10 +112,10 @@ class SeismoWtvb02Processor(
 
     fun calIndex(regAddr:Int) : Int = regAddr - REG_ADDR_TB.REG_AX.code
 
-    fun checkTimeInterval() : LocalDateTime {
-        val currentTime = LocalDateTime.now()
+    fun checkTimeInterval() : OffsetDateTime {
+        val currentTime = OffsetDateTime.now()
         lastRunTime?.let { previousTime ->
-            log.info("[SeismoProcessor] 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
+            log.debug("[SeismoProcessor] 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
         }
         // 2. 🌟 lastRunTime을 현재 시간으로 업데이트합니다.
         lastRunTime = currentTime
