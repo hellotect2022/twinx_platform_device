@@ -58,12 +58,12 @@ class GemsProcessor(
                     }
                 }
 
-                val timeTaken = System.currentTimeMillis() - startTime
-                val sleepTime = (pollIntervalMs - timeTaken).coerceAtLeast(0L)
-                if (timeTaken > pollIntervalMs) {
-                    log.warn("폴링 시간이 주기보다 깁니다! 소요시간: ${timeTaken}ms")
+                val elapsedTime = System.currentTimeMillis() - startTime
+                val nextDelay = (pollIntervalMs - elapsedTime).coerceAtLeast(0L)
+                if (elapsedTime > pollIntervalMs) {
+                    log.warn("폴링 시간이 주기보다 깁니다! 소요시간: ${elapsedTime}ms")
                 }
-                delay(sleepTime)
+                delay(nextDelay)
             }
         }
         return pollingJob
@@ -83,13 +83,13 @@ class GemsProcessor(
 
             // 순차적으로 Modbus 읽기 (타임아웃 1초 적용)
             val res1 = client.readInputRegisters(addr1, totalCount1, feeder)
-                .timeout(Duration.ofMillis(1000)).awaitSingle()
+                //.awaitSingle()
 
             // 2, 4번은 코드상 ModbusResponse() 빈 객체 처리 중이셨으므로 유지
             val res2 = ModbusResponse()
 
             val res3 = client.readInputRegisters(addr3, totalCount3, feeder)
-                .timeout(Duration.ofMillis(1000)).awaitSingle()
+                //.awaitSingle()
 
             val res4 = ModbusResponse()
 
@@ -284,7 +284,7 @@ class GemsProcessor(
     fun checkTimeInterval() : OffsetDateTime {
         val currentTime = OffsetDateTime.now()
         lastRunTime?.let { previousTime ->
-            log.info("[${this::class.simpleName}] 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
+            log.debug("[${this::class.simpleName}] 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
         }
         // 2. 🌟 lastRunTime을 현재 시간으로 업데이트합니다.
         lastRunTime = currentTime

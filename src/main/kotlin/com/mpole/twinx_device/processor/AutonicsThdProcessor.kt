@@ -49,7 +49,8 @@ class AutonicsThdProcessor(
 
                         try {
                             // awaitSingle()을 사용하여 응답이 올 때까지 대기 (순차 처리)
-                            val response = client.readInputRegisters(slaveId = modbusSlaveId, quantity = 2, address = 0).awaitSingle()
+                            val response = client.readInputRegisters(slaveId = modbusSlaveId, quantity = 2, address = 0)
+                                //.awaitSingle()
 
                             if (!response.isError && response.data != null) {
                                 processData(deviceId, response, currentTime)
@@ -67,6 +68,9 @@ class AutonicsThdProcessor(
                 // 남은 시간만큼 대기하여 정확한 주기를 유지
                 val elapsedTime = System.currentTimeMillis() - startTime
                 val nextDelay = (pollIntervalMs - elapsedTime).coerceAtLeast(0L)
+                if (elapsedTime > pollIntervalMs) {
+                    log.warn("폴링 시간이 주기보다 깁니다! 소요시간: ${elapsedTime}ms")
+                }
                 delay(nextDelay)
             }
         }
@@ -151,7 +155,7 @@ class AutonicsThdProcessor(
     fun checkTimeInterval() : OffsetDateTime {
         val currentTime = OffsetDateTime.now()
         lastRunTime?.let { previousTime ->
-            log.info("${this::class.simpleName} 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
+            log.debug("${this::class.simpleName} 폴링 간격: {} ms", Duration.between(previousTime, currentTime).toMillis() )
         }
         // 2. 🌟 lastRunTime을 현재 시간으로 업데이트합니다.
         lastRunTime = currentTime

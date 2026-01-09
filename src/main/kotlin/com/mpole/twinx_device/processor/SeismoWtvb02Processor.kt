@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 import com.mpole.twinx_device.DeviceMainProcessInitializer
 import com.mpole.twinx_device.transport.modbus.client.ReactiveModbusClient
 import com.mpole.twinx_device.service.KafkaProducerService
+import com.mpole.twinx_device.transport.modbus.client.ModbusResponse
 import com.mpole.twinx_library.utils.JsonHelper
 import kotlinx.coroutines.*
 import kotlinx.coroutines.reactive.asFlow
@@ -42,73 +43,156 @@ class SeismoWtvb02Processor(
     override fun startProcessing(): Job? {
         pollingJob = processorScope.launch {
             // 첫 실행 시점을 목표 주기 시간의 정각에 맞추기 위한 초기 지연 시간 계산 (옵션)
-            val initialDelayMs: Long = pollIntervalMs - (System.currentTimeMillis() % pollIntervalMs)
+            // 1. 초기 지연 시간 계산
+            val initialDelayMs = pollIntervalMs - (System.currentTimeMillis() % pollIntervalMs)
+            delay(initialDelayMs)
 
-            Flux
-                .interval(Duration.ofMillis(initialDelayMs),Duration.ofMillis(pollIntervalMs)) // 지연시간, delay
-                .flatMap {
-                    // 1. 🌟 현재 시간을 기록하고 이전 시간과의 차이를 계산합니다.
-                    val currentTime = checkTimeInterval()
+            // 2. 무한 루프로 주기적 실행 (Flux.interval 대체)
+            while (isActive) { // processorScope가 취소되면 중단됨
+                val startTime = System.currentTimeMillis()
+                // 1. 🌟 현재 시간을 기록하고 이전 시간과의 차이를 계산합니다.
+                val currentTime = checkTimeInterval()
 
-                    val requests = deviceList.map { device->
-                        val modbusSlaveId = (device.get("meta_data") as HashMap<String?, Any?>).get("modbusSlaveId") as Int
-                        val deviceId = device.get("id") as Int
-                        client.readHoldingRegisters(address=0x34, quantity = 19, slaveId = modbusSlaveId)
-                            .map { response-> Triple(deviceId,response,currentTime) }
-                    }
+                val response = deviceList.map {device->
+                    async {
+                        val metaData = device["meta_data"] as HashMap<String?, Any?>
+                        val modbusSlaveId = metaData["modbusSlaveId"] as Int
+                        val deviceId = device["id"] as Int
 
-                    Flux.merge(requests) // 모든 요청을 병렬 실행
-                        .collectList() // 4개의 응답이 모두 도착할 때까지 기다려 하나의 List<Pair<...>>로 묶습니다.
-                        .onErrorResume { error ->
-                            println("Error in concurrent reading: ${error.message}")
-                            Mono.just(emptyList()) // 오류 발생 시 빈 리스트 반환
+                        try {
+                            // client의 메서드가 Mono를 반환한다면 .awaitSingle() 호출
+                            val response = client.readHoldingRegisters(address = 0x34, quantity = 19, slaveId = modbusSlaveId)
+                            Triple(deviceId, response, currentTime)
+                        } catch (e: Exception) {
+                            log.error("장치 $modbusSlaveId 읽기 실패: ${e.message}")
+                            Triple(deviceId, ModbusResponse(slaveId = modbusSlaveId, isError = true), currentTime)
                         }
-                }
-                .asFlow()
-                .collect { responseList->
-                    responseList.forEach { (deviceId, response, time)->
-                        //println("deviceId : $deviceId, response: $response")
-                        val data = response.data!!
-                        val ax = data[calIndex(REG_ADDR_TB.REG_AX.code)].toShort().toDouble() / 32768.0 * 16.0
-                        val ay = data[calIndex(REG_ADDR_TB.REG_AY.code)].toShort().toDouble() / 32768.0 * 16.0
-                        val az = data[calIndex(REG_ADDR_TB.REG_AZ.code)].toShort().toDouble() / 32768.0 * 16.0
-                        val vx = data[calIndex(REG_ADDR_TB.REG_VX.code)].toShort().toDouble()
-                        val vy = data[calIndex(REG_ADDR_TB.REG_VY.code)].toShort().toDouble()
-                        val vz = data[calIndex(REG_ADDR_TB.REG_VZ.code)].toShort().toDouble()
-                        val temp = data[calIndex(REG_ADDR_TB.REG_TMP.code)].toShort().toDouble() / 100.0
-                        val sx = data[calIndex(REG_ADDR_TB.REG_DX.code)].toShort().toDouble()
-                        val sy = data[calIndex(REG_ADDR_TB.REG_DY.code)].toShort().toDouble()
-                        val sz = data[calIndex(REG_ADDR_TB.REG_DZ.code)].toShort().toDouble()
-                        val fx = data[calIndex(REG_ADDR_TB.REG_HZX.code)].toShort().toDouble()
-                        val fy = data[calIndex(REG_ADDR_TB.REG_HZY.code)].toShort().toDouble()
-                        val fz = data[calIndex(REG_ADDR_TB.REG_HZZ.code)].toShort().toDouble()
+                    }
+                }.awaitAll()
 
-                        val root: ObjectNode = JsonHelper.getIstance().createObjectNode()
-                        root.put("id", UUID.randomUUID().toString())
-                        root.put("device_id", deviceId) // TODO: 실제 deviceId 주입
-                        root.put("type", "seismo")
-
-                        val value: ObjectNode = JsonHelper.getIstance().createObjectNode()
-                        value.put("vx", vx).put("vy", vy).put("vz", vz)
-                            .put("ax", ax).put("ay", ay).put("az", az)
-                            .put("temp", temp)
-                            .put("sx", sx).put("sy", sy).put("sz", sz)
-                            .put("fx", fx).put("fy", fy).put("fz", fz)
-
-                        root.set<JsonNode?>("value", value)
-                        root.put("ins_time", time.toString())
-                        val result = JsonHelper.toJson(root)
-                        log.debug("데이터: {}", result.substring(0,20))
-                        kafkaProducerService.publishMessage("sensor","seismo",result)
-
-
+                response.forEach { (deviceId, response, time)->
+                    if (response.data == null || response.isError) {
+                        log.warn("장치 $deviceId 의 응답 데이터가 비어있습니다.")
+                        return@forEach
                     }
 
+                    val data = response.data!!
+                    val ax = data[calIndex(REG_ADDR_TB.REG_AX.code)].toShort().toDouble() / 32768.0 * 16.0
+                    val ay = data[calIndex(REG_ADDR_TB.REG_AY.code)].toShort().toDouble() / 32768.0 * 16.0
+                    val az = data[calIndex(REG_ADDR_TB.REG_AZ.code)].toShort().toDouble() / 32768.0 * 16.0
+                    val vx = data[calIndex(REG_ADDR_TB.REG_VX.code)].toShort().toDouble()
+                    val vy = data[calIndex(REG_ADDR_TB.REG_VY.code)].toShort().toDouble()
+                    val vz = data[calIndex(REG_ADDR_TB.REG_VZ.code)].toShort().toDouble()
+                    val temp = data[calIndex(REG_ADDR_TB.REG_TMP.code)].toShort().toDouble() / 100.0
+                    val sx = data[calIndex(REG_ADDR_TB.REG_DX.code)].toShort().toDouble()
+                    val sy = data[calIndex(REG_ADDR_TB.REG_DY.code)].toShort().toDouble()
+                    val sz = data[calIndex(REG_ADDR_TB.REG_DZ.code)].toShort().toDouble()
+                    val fx = data[calIndex(REG_ADDR_TB.REG_HZX.code)].toShort().toDouble()
+                    val fy = data[calIndex(REG_ADDR_TB.REG_HZY.code)].toShort().toDouble()
+                    val fz = data[calIndex(REG_ADDR_TB.REG_HZZ.code)].toShort().toDouble()
+
+                    val root: ObjectNode = JsonHelper.getIstance().createObjectNode()
+                    root.put("id", UUID.randomUUID().toString())
+                    root.put("device_id", deviceId) // TODO: 실제 deviceId 주입
+                    root.put("type", "seismo")
+
+                    val value: ObjectNode = JsonHelper.getIstance().createObjectNode()
+                    value.put("vx", vx).put("vy", vy).put("vz", vz)
+                        .put("ax", ax).put("ay", ay).put("az", az)
+                        .put("temp", temp)
+                        .put("sx", sx).put("sy", sy).put("sz", sz)
+                        .put("fx", fx).put("fy", fy).put("fz", fz)
+
+                    root.set<JsonNode?>("value", value)
+                    root.put("ins_time", time.toString())
+                    val result = JsonHelper.toJson(root)
+                    log.debug("데이터: {}", result.substring(0,20))
+                    kafkaProducerService.publishMessage("sensor","seismo",result)
                 }
+
+                val elapsedTime = System.currentTimeMillis() - startTime
+                val nextDelay = (pollIntervalMs - elapsedTime).coerceAtLeast(0L)
+                if (elapsedTime > pollIntervalMs) {
+                    log.warn("폴링 시간이 주기보다 깁니다! 소요시간: ${elapsedTime}ms")
+                }
+                delay(nextDelay)
+            }
         }
 
         return pollingJob
     }
+
+
+//    override fun startProcessing(): Job? {
+//        pollingJob = processorScope.launch {
+//            // 첫 실행 시점을 목표 주기 시간의 정각에 맞추기 위한 초기 지연 시간 계산 (옵션)
+//            val initialDelayMs: Long = pollIntervalMs - (System.currentTimeMillis() % pollIntervalMs)
+//
+//            Flux
+//                .interval(Duration.ofMillis(initialDelayMs),Duration.ofMillis(pollIntervalMs)) // 지연시간, delay
+//                .flatMap {
+//                    // 1. 🌟 현재 시간을 기록하고 이전 시간과의 차이를 계산합니다.
+//                    val currentTime = checkTimeInterval()
+//
+//                    val requests = deviceList.map { device->
+//                        val modbusSlaveId = (device.get("meta_data") as HashMap<String?, Any?>).get("modbusSlaveId") as Int
+//                        val deviceId = device.get("id") as Int
+//                        client.readHoldingRegisters(address=0x34, quantity = 19, slaveId = modbusSlaveId)
+//                            .map { response-> Triple(deviceId,response,currentTime) }
+//                    }
+//
+//                    Flux.merge(requests) // 모든 요청을 병렬 실행
+//                        .collectList() // 4개의 응답이 모두 도착할 때까지 기다려 하나의 List<Pair<...>>로 묶습니다.
+//                        .onErrorResume { error ->
+//                            println("Error in concurrent reading: ${error.message}")
+//                            Mono.just(emptyList()) // 오류 발생 시 빈 리스트 반환
+//                        }
+//                }
+//                .asFlow()
+//                .collect { responseList->
+//                    responseList.forEach { (deviceId, response, time)->
+//                        //println("deviceId : $deviceId, response: $response")
+//                        val data = response.data!!
+//                        val ax = data[calIndex(REG_ADDR_TB.REG_AX.code)].toShort().toDouble() / 32768.0 * 16.0
+//                        val ay = data[calIndex(REG_ADDR_TB.REG_AY.code)].toShort().toDouble() / 32768.0 * 16.0
+//                        val az = data[calIndex(REG_ADDR_TB.REG_AZ.code)].toShort().toDouble() / 32768.0 * 16.0
+//                        val vx = data[calIndex(REG_ADDR_TB.REG_VX.code)].toShort().toDouble()
+//                        val vy = data[calIndex(REG_ADDR_TB.REG_VY.code)].toShort().toDouble()
+//                        val vz = data[calIndex(REG_ADDR_TB.REG_VZ.code)].toShort().toDouble()
+//                        val temp = data[calIndex(REG_ADDR_TB.REG_TMP.code)].toShort().toDouble() / 100.0
+//                        val sx = data[calIndex(REG_ADDR_TB.REG_DX.code)].toShort().toDouble()
+//                        val sy = data[calIndex(REG_ADDR_TB.REG_DY.code)].toShort().toDouble()
+//                        val sz = data[calIndex(REG_ADDR_TB.REG_DZ.code)].toShort().toDouble()
+//                        val fx = data[calIndex(REG_ADDR_TB.REG_HZX.code)].toShort().toDouble()
+//                        val fy = data[calIndex(REG_ADDR_TB.REG_HZY.code)].toShort().toDouble()
+//                        val fz = data[calIndex(REG_ADDR_TB.REG_HZZ.code)].toShort().toDouble()
+//
+//                        val root: ObjectNode = JsonHelper.getIstance().createObjectNode()
+//                        root.put("id", UUID.randomUUID().toString())
+//                        root.put("device_id", deviceId) // TODO: 실제 deviceId 주입
+//                        root.put("type", "seismo")
+//
+//                        val value: ObjectNode = JsonHelper.getIstance().createObjectNode()
+//                        value.put("vx", vx).put("vy", vy).put("vz", vz)
+//                            .put("ax", ax).put("ay", ay).put("az", az)
+//                            .put("temp", temp)
+//                            .put("sx", sx).put("sy", sy).put("sz", sz)
+//                            .put("fx", fx).put("fy", fy).put("fz", fz)
+//
+//                        root.set<JsonNode?>("value", value)
+//                        root.put("ins_time", time.toString())
+//                        val result = JsonHelper.toJson(root)
+//                        log.debug("데이터: {}", result.substring(0,20))
+//                        kafkaProducerService.publishMessage("sensor","seismo",result)
+//
+//
+//                    }
+//
+//                }
+//        }
+//
+//        return pollingJob
+//    }
 
     fun calIndex(regAddr:Int) : Int = regAddr - REG_ADDR_TB.REG_AX.code
 

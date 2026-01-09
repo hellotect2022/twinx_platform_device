@@ -30,3 +30,11 @@ spring:
 #    value-serializer: org.apache.kafka.common.serialization.StringSerializer
 #    auto-offset-reset: latest
 #    enable-auto-commit: false
+
+logging:
+  level:
+    # Kafka 클라이언트 전체 로그 제어
+    org.apache.kafka: INFO
+    # 특정 상세 로그만 줄이고 싶을 때
+    org.apache.kafka.clients.producer.ProducerConfig: WARN
+    org.apache.kafka.clients.NetworkClient: WARN

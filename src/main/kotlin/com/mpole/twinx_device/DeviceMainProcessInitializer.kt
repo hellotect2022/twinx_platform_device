@@ -59,39 +59,39 @@ class DeviceMainProcessInitializer(
 
                 // 1. 장치 타입에 따라 적절한 Processor를 선택합니다.
                 val processor : Processor? = when (deviceType) {
-//                    DEVICE_TYPE.SEISMO -> {
-//                        val config = ModbusConfig(
-//                            host = ipAddress as String,
-//                            port = port as Int,
-//                            protocol = ModbusProtocol.RTU_OVER_TCP, // 또는 TCP
-//                            timeout = 5000L,
-//                            defaultSlaveId = 1
-//                        )
-//
-//                        val client = ReactiveModbusClient(config)
-//
-//                        SeismoWtvb02Processor(
-//                            client = client,
-//                            kafkaProducerService = kafkaProducerService,
-//                            deviceList = connectedDevicesList)
-//                    }
+                    DEVICE_TYPE.SEISMO -> {
+                        val config = ModbusConfig(
+                            host = ipAddress as String,
+                            port = port as Int,
+                            protocol = ModbusProtocol.RTU_OVER_TCP, // 또는 TCP
+                            timeout = 5000L,
+                            defaultSlaveId = 1
+                        )
 
-//                    DEVICE_TYPE.GEMS -> {
-//                        val config = ModbusConfig(
-//                            host = ipAddress as String,
-//                            port = port as Int,
-//                            protocol = ModbusProtocol.TCP, // 또는 TCP
-//                            timeout = 10000L,
-//                            defaultSlaveId = 1
-//                        )
-//
-//                        val client = ReactiveModbusClient(config)
-//
-//                        GemsProcessor(
-//                            client = client,
-//                            kafkaProducerService = kafkaProducerService,
-//                            deviceList = connectedDevicesList)
-//                    }
+                        val client = ReactiveModbusClient(config)
+
+                        SeismoWtvb02Processor(
+                            client = client,
+                            kafkaProducerService = kafkaProducerService,
+                            deviceList = connectedDevicesList)
+                    }
+
+                    DEVICE_TYPE.GEMS -> {
+                        val config = ModbusConfig(
+                            host = ipAddress as String,
+                            port = port as Int,
+                            protocol = ModbusProtocol.TCP, // 또는 TCP
+                            timeout = 10000L,
+                            defaultSlaveId = 1
+                        )
+
+                        val client = ReactiveModbusClient(config)
+
+                        GemsProcessor(
+                            client = client,
+                            kafkaProducerService = kafkaProducerService,
+                            deviceList = connectedDevicesList)
+                    }
 
                     DEVICE_TYPE.THD -> {
                         val config = ModbusConfig(
@@ -109,38 +109,38 @@ class DeviceMainProcessInitializer(
                             kafkaProducerService = kafkaProducerService,
                             deviceList = connectedDevicesList)
                     }
-//
-//                    DEVICE_TYPE.EOC -> {
-//                        val config = TcpConfig(
-//                            host = ipAddress as String,
-//                            port = port as Int,
-//                            timeout = 10000L,
-//                        )
-//
-//                        val client = ReactiveTcpClient(config)
-//
-//                        EocTicProcessor(
-//                            client = client,
-//                            kafkaProducerService = kafkaProducerService,
-//                            deviceList = connectedDevicesList)
-//                    }
-//
-//                    DEVICE_TYPE.ADAM -> {
-//                        val config = ModbusConfig(
-//                            host = "192.168.10.201",
-//                            port = 502,
-//                            timeout = 10000L,
-//                            protocol = ModbusProtocol.TCP, // 또는 TCP
-//                            defaultSlaveId = 1
-//                        )
-//
-//                        val client = ReactiveModbusClient(config)
-//
-//                        AdamProcessor(
-//                            client = client,
-//                            kafkaProducerService = kafkaProducerService,
-//                            deviceList = emptyList())
-//                    }
+
+                    DEVICE_TYPE.EOC -> {
+                        val config = TcpConfig(
+                            host = ipAddress as String,
+                            port = port as Int,
+                            timeout = 10000L,
+                        )
+
+                        val client = ReactiveTcpClient(config)
+
+                        EocTicProcessor(
+                            client = client,
+                            kafkaProducerService = kafkaProducerService,
+                            deviceList = connectedDevicesList)
+                    }
+
+                    DEVICE_TYPE.ADAM -> {
+                        val config = ModbusConfig(
+                            host = "192.168.10.201",
+                            port = 502,
+                            timeout = 10000L,
+                            protocol = ModbusProtocol.TCP, // 또는 TCP
+                            defaultSlaveId = 1
+                        )
+
+                        val client = ReactiveModbusClient(config)
+
+                        AdamProcessor(
+                            client = client,
+                            kafkaProducerService = kafkaProducerService,
+                            deviceList = emptyList())
+                    }
 
 
                     else -> {
